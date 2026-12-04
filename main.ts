@@ -35,6 +35,7 @@ function loadPosts(): string[] {
   }
   const seen = new Set<string>();
   const cleaned: string[] = [];
+  let account: string | null = null;
   for (const item of posts) {
     if (typeof item !== 'string') {
       throw new Error('every post address must be a string');
@@ -42,6 +43,15 @@ function loadPosts(): string[] {
     const match = STATUS_PATTERN.exec(item.trim());
     if (!match) {
       throw new Error(`not an X status address: ${item}`);
+    }
+    // The bounty reads every named post as one entrant's work, so all of
+    // them must belong to a single X account; mixed handles fail here
+    // instead of at the site's entry check.
+    const handle = match[3].toLowerCase();
+    if (account === null) {
+      account = handle;
+    } else if (handle !== account) {
+      throw new Error(`posts must all be from one X account: ${item} is not @${account}`);
     }
     const canonical = `https://x.com/${match[3]}/status/${match[4]}`;
     if (seen.has(match[4])) {
